@@ -1,9 +1,14 @@
+RUN >NIL: C:JoyMouse ACCEL
 IF NOT "$WBDIR" EQ ""
    C:RequestFile $WBDIR/#?.info >ENV:WBINFO
 ELSE
    C:RequestFile #?.info >ENV:WBINFO
 ENDIF
-IF NOT "$WBINFO" EQ "" >NIL:
+RUN >NIL: C:JoyMouse OFF
+; RequestFile output has quotes, and parenthesis must be escaped for List
+IF NOT $WBINFO EQ "" >NIL:
+   MUIReplace ENV:WBINFO "(" "'(" >NIL:
+   MUIReplace ENV:WBINFO ")" "')" >NIL:
    C:List $WBINFO QUICK NOHEAD LFORMAT %E TO ENV:WBEXT
    IF "$WBEXT" EQ "info"
       C:List $WBINFO QUICK NOHEAD FILES LFORMAT %F%M TO ENV:WBRUN
@@ -15,7 +20,7 @@ IF NOT "$WBINFO" EQ "" >NIL:
       ENDIF
    ELSE
       C:List $WBINFO QUICK NOHEAD LFORMAT %F%N TO ENV:WBRUN
-      $WBRUN >NIL:
+      "$WBRUN" >NIL:
    ENDIF
    UNSETENV WBEXT
 ENDIF

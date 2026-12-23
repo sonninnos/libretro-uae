@@ -61,23 +61,24 @@ Devs:Monitors/PAL
 IF EXISTS DH0:load
    C:Execute DH0:load
 ELSE
-   C:List #?.slav#? QUICK NOHEAD TO ENV:SLAVE
+   C:List "#?.slav#?" QUICK NOHEAD TO ENV:SLAVE
    IF "$SLAVE" EQ ""
-      C:List #?.info QUICK NOHEAD TO ENV:INFO
-      C:List #? DIRS QUICK NOHEAD TO ENV:SLAVEDIR
+      C:List "#?.info" QUICK NOHEAD TO ENV:INFO
+      C:List "#?" DIRS QUICK NOHEAD TO ENV:SLAVEDIR
       IF "$INFO" EQ ""
          CD "$SLAVEDIR" >NIL:
-         C:List #? DIRS QUICK NOHEAD TO ENV:SLAVEDIR
+         C:List "#?" DIRS QUICK NOHEAD TO ENV:SLAVEDIR
       ENDIF
 
-      C:List #?.slav#? QUICK NOHEAD TO ENV:SLAVE
+      C:List "#?.slav#?" QUICK NOHEAD TO ENV:SLAVE
       IF "$SLAVE" EQ ""
+         C:List "#?.info" QUICK NOHEAD TO ENV:INFO
          IF NOT "$SLAVEDIR" EQ ""
             CD "$SLAVEDIR" >NIL:
             IF EXISTS "$SLAVEDIR.slave"
                SETENV SLAVE "$SLAVEDIR.slave"
             ELSE
-               C:List #?.slav#? QUICK NOHEAD TO ENV:SLAVE
+               C:List "#?.slav#?" QUICK NOHEAD TO ENV:SLAVE
             ENDIF
          ENDIF
       ENDIF
@@ -119,8 +120,8 @@ ELSE
       ELSE
          SETENV CUSTOM ""
          
-         IF EXISTS WHDSaves:custom_$SLAVE
-            SETENV CUSTOM `type WHDSaves:custom_$SLAVE`
+         IF EXISTS "WHDSaves:custom_$SLAVE"
+            SETENV CUSTOM `type "WHDSaves:custom_$SLAVE"`
          ENDIF
       ENDIF
 
@@ -142,13 +143,15 @@ ELSE
 
       IF "$CUSTOM" EQ ""
          IF NOT "$SLAVE" EQ ""
-            C:List $SLAVE QUICK NOHEAD LFORMAT %M TO ENV:WBRUN
+            ; Parenthesis must be escaped for List
+            MUIReplace ENV:SLAVE "(" "'(" >NIL:
+            MUIReplace ENV:SLAVE ")" "')" >NIL:
+            C:List "$SLAVE" QUICK NOHEAD LFORMAT %M TO ENV:WBRUN
          ELSE
             SETENV WBRUN notfound
          ENDIF
 
-         IF EXISTS $WBRUN.info
-            C:List $WBRUN.info QUICK NOHEAD LFORMAT %M TO ENV:WBRUN
+         IF EXISTS "$WBRUN.info"
             C:WBRun "$WBRUN" SYNC
          ELSE
             IF EXISTS game.slave
@@ -172,19 +175,37 @@ ELSE
                ENDIF
 
                IF EXISTS "$SLAVEDIR.info"
-                  SETENV WBRUN $SLAVEDIR
+                  SETENV WBRUN "$SLAVEDIR"
                   C:WBRun "$WBRUN" SYNC
                ELSE
-                  SETENV WBSEL 1
-                  C:Execute S:WBSelect
+                  IF NOT "$INFO" EQ ""
+                     IF EXISTS "$INFO"
+                        C:List "$INFO" QUICK NOHEAD LFORMAT %M TO ENV:INFO
+                        C:WBRun "$INFO" SYNC
+                     ELSE
+                        SETENV WBSEL 1
+                        C:Execute S:WBSelect
+                     ENDIF
+                  ELSE
+                     IF EXISTS "$SLAVE"
+                        IF EXISTS data
+                           C:WHDLoad Preload "$SLAVE" Data=data
+                        ELSE
+                           C:WHDLoad Preload "$SLAVE"
+                        ENDIF
+                     ELSE
+                        SETENV WBSEL 1
+                        C:Execute S:WBSelect
+                     ENDIF
+                  ENDIF
                ENDIF
             ENDIF
          ENDIF
       ELSE
          IF EXISTS data
-            C:WHDLoad Preload $SLAVE Data=data $CUSTOM
+            C:WHDLoad Preload "$SLAVE" Data=data $CUSTOM
          ELSE
-            C:WHDLoad Preload $SLAVE $CUSTOM
+            C:WHDLoad Preload "$SLAVE" $CUSTOM
          ENDIF
       ENDIF
    ENDIF
@@ -192,7 +213,7 @@ ELSE
    LAB End
    IF NOT "$WBSEL" EQ ""
       IF NOT "$WBRUN" EQ ""
-         C:List $WBRUN QUICK NOHEAD LFORMAT %M TO ENV:WBREADME
+         C:List "$WBRUN" QUICK NOHEAD LFORMAT %M TO ENV:WBREADME
          IF "$WBREADME" EQ "Readme"
             IF NOT "$SLAVE" EQ ""
                C:Execute S:MkCustom
